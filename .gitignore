@@ -1,0 +1,6 @@
+minivim
+*.o
+*.d
+*.log
+.vscode/
+.idea/
