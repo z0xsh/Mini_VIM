@@ -4,3 +4,4 @@ minivim
 *.log
 .vscode/
 .idea/
+*.tmp
