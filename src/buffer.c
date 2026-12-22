@@ -25,6 +25,7 @@ Buffer *buffer_create(void)
     buf->lines[0].text[0] = '\0';
     buf->lines[0].length = 0;
     buf->lines[0].capacity = 16;
+    buf->modified = 0;
     buf->line_count = 1;
     return buf;
 }
@@ -69,6 +70,7 @@ int buffer_insert_char(Buffer *buf, size_t row, size_t col, char c)
     /* 4. put the new character in the gap */
     line->text[col] = c;
     line->length++;
+    buf->modified = 1;
     return 1;
 }
 
@@ -85,6 +87,7 @@ int buffer_delete_char(Buffer *buf, size_t row, size_t col)
     /* move everything after col one step left (including the '\0') */
     memmove(line->text + col, line->text + col + 1, line->length - col);
     line->length--;
+    buf->modified = 1;
     return 1;
 }
 
@@ -119,6 +122,7 @@ int buffer_insert_line(Buffer *buf, size_t row, const char *text)
     buf->lines[row].length = len;
     buf->lines[row].capacity = cap;
     buf->line_count++;
+    buf->modified = 1;
     return 1;
 }
 
@@ -131,12 +135,14 @@ int buffer_delete_line(Buffer *buf, size_t row)
     if (buf->line_count == 1) {
         buf->lines[0].text[0] = '\0';
         buf->lines[0].length = 0;
+        buf->modified = 1;
         return 1;
     }
     free(buf->lines[row].text);
     memmove(&buf->lines[row], &buf->lines[row + 1],
             (buf->line_count - row - 1) * sizeof(Line));
     buf->line_count--;
+    buf->modified = 1;
     return 1;
 }
 
@@ -179,6 +185,18 @@ int buffer_join_with_previous(Buffer *buf, size_t row)
     prev->length += cur->length;
 
     return buffer_delete_line(buf, row);
+}
+
+int buffer_is_modified(const Buffer *buf)
+{
+    return buf != NULL && buf->modified;
+}
+
+void buffer_set_modified(Buffer *buf, int modified)
+{
+    if (buf != NULL) {
+        buf->modified = modified ? 1 : 0;
+    }
 }
 
 

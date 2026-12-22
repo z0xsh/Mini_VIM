@@ -71,7 +71,8 @@ FileStatus file_load(const char *path, Buffer **out)
     if (last == '\n') {
         buffer_delete_line(buf, buf->line_count - 1);
     }
-
+    
+    buffer_set_modified(buf, 0);
     *out = buf;
     return FILE_OK;
 }

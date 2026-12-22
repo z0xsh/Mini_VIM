@@ -12,6 +12,7 @@ typedef struct {
 typedef struct {
     Line  *lines;
     size_t line_count;
+    int modified;
 } Buffer;
 
 Buffer *buffer_create(void);
@@ -29,4 +30,7 @@ int buffer_insert_line(Buffer *buf, size_t row, const char *text);
 int buffer_delete_line(Buffer *buf, size_t row);
 int buffer_split_line(Buffer *buf, size_t row, size_t col);
 int buffer_join_with_previous(Buffer *buf, size_t row);
+
+int  buffer_is_modified(const Buffer *buf);
+void buffer_set_modified(Buffer *buf, int modified);
 #endif
