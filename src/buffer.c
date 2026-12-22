@@ -72,6 +72,115 @@ int buffer_insert_char(Buffer *buf, size_t row, size_t col, char c)
     return 1;
 }
 
+/* remove the character at (row, col) */
+int buffer_delete_char(Buffer *buf, size_t row, size_t col)
+{
+    if (buf == NULL || row >= buf->line_count) {
+        return 0;
+    }
+    Line *line = &buf->lines[row];
+    if (col >= line->length) {
+        return 0;
+    }
+    /* move everything after col one step left (including the '\0') */
+    memmove(line->text + col, line->text + col + 1, line->length - col);
+    line->length--;
+    return 1;
+}
+
+/* insert a new line containing `text` so that it becomes line number `row` */
+int buffer_insert_line(Buffer *buf, size_t row, const char *text)
+{
+    if (buf == NULL || text == NULL || row > buf->line_count) {
+        return 0;
+    }
+
+    /* 1. make a private copy of the text */
+    size_t len = strlen(text);
+    size_t cap = len + 16;
+    char *copy = malloc(cap);
+    if (copy == NULL) {
+        return 0;
+    }
+    memcpy(copy, text, len + 1);
+
+    /* 2. make the array of lines one slot bigger */
+    Line *bigger = realloc(buf->lines, (buf->line_count + 1) * sizeof(Line));
+    if (bigger == NULL) {
+        free(copy);
+        return 0;
+    }
+    buf->lines = bigger;
+
+    /* 3. shift the lines after `row` down by one, then fill the gap */
+    memmove(&buf->lines[row + 1], &buf->lines[row],
+            (buf->line_count - row) * sizeof(Line));
+    buf->lines[row].text = copy;
+    buf->lines[row].length = len;
+    buf->lines[row].capacity = cap;
+    buf->line_count++;
+    return 1;
+}
+
+/* delete a whole line (the last remaining line just becomes empty, like Vim) */
+int buffer_delete_line(Buffer *buf, size_t row)
+{
+    if (buf == NULL || row >= buf->line_count) {
+        return 0;
+    }
+    if (buf->line_count == 1) {
+        buf->lines[0].text[0] = '\0';
+        buf->lines[0].length = 0;
+        return 1;
+    }
+    free(buf->lines[row].text);
+    memmove(&buf->lines[row], &buf->lines[row + 1],
+            (buf->line_count - row - 1) * sizeof(Line));
+    buf->line_count--;
+    return 1;
+}
+
+/* Enter key: cut the line at `col`, the right part becomes a new line below */
+int buffer_split_line(Buffer *buf, size_t row, size_t col)
+{
+    if (buf == NULL || row >= buf->line_count) {
+        return 0;
+    }
+    if (col > buf->lines[row].length) {
+        return 0;
+    }
+    if (!buffer_insert_line(buf, row + 1, buf->lines[row].text + col)) {
+        return 0;
+    }
+    buf->lines[row].text[col] = '\0';
+    buf->lines[row].length = col;
+    return 1;
+}
+
+/* Backspace at the start of a line: glue line `row` onto the one above it */
+int buffer_join_with_previous(Buffer *buf, size_t row)
+{
+    if (buf == NULL || row == 0 || row >= buf->line_count) {
+        return 0;
+    }
+    Line *prev = &buf->lines[row - 1];
+    Line *cur  = &buf->lines[row];
+
+    size_t needed = prev->length + cur->length + 1;
+    if (needed > prev->capacity) {
+        char *bigger = realloc(prev->text, needed);
+        if (bigger == NULL) {
+            return 0;
+        }
+        prev->text = bigger;
+        prev->capacity = needed;
+    }
+    memcpy(prev->text + prev->length, cur->text, cur->length + 1);
+    prev->length += cur->length;
+
+    return buffer_delete_line(buf, row);
+}
+
 
 
 
