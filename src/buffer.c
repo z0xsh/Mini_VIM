@@ -2,14 +2,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-Buffer *buffer_create(void)
+Buffer *buffer_create(void)//builds a ready-to-use empty 1-line Buffer on heap
 {
-    Buffer *buf = malloc(sizeof(Buffer)); //Allocates Buffer Struct on the heap
+    Buffer *buf = malloc(sizeof(Buffer)); //Allocates Buffer Struct on the heap, sizeof(Buffer) = 24 bytes
     if (buf == NULL) { //If out of memory, bail out
         return NULL;
     }
 
-    buf->lines = malloc(sizeof(Line)); //Allocates a 1-slot Line array
+    buf->lines = malloc(sizeof(Line)); //Allocates a 1-slot Line array, sizeof(Line) = 24 bytes
     if (buf->lines == NULL) { //if failed, free buffer and bail out
         free(buf);
         return NULL;
@@ -38,11 +38,11 @@ void buffer_free(Buffer *buf)
     for (size_t i = 0; i < buf->line_count; i++) { //Frees every lines's heap
         free(buf->lines[i].text);
     }
-    free(buf->lines); //Then free lines array in buf
+    free(buf->lines); //Then free lines struct in buf
     free(buf);//Then free the buffer itself
 }
 
-int buffer_insert_char(Buffer *buf, size_t row, size_t col, char c) //Insert at (row, col)
+int buffer_insert_char(Buffer *buf, size_t row, size_t col, char c) //inserts a single character c at (row, col) inside an existing line
 {
     /* 1. check the position is valid */
     if (buf == NULL || row >= buf->line_count) {
@@ -53,20 +53,19 @@ int buffer_insert_char(Buffer *buf, size_t row, size_t col, char c) //Insert at 
         return 0;
     }
 
-    /* 2. if the line is full, make it twice as big */
-    if (line->length + 2 > line->capacity) {
+    if (line->length + 2 > line->capacity) { //if there is no room for the new char and '\0'
         size_t new_capacity = line->capacity * 2;
-        char *bigger = realloc(line->text, new_capacity);
-        if (bigger == NULL) {
+        char *bigger = realloc(line->text, new_capacity); //temporary pointer, protection from faliure of reallocation
+        if (bigger == NULL) {// If allocation fails, bye bye
             return 0;
         }
-        line->text = bigger;
+        line->text = bigger;//copying bigger into line->text
         line->capacity = new_capacity;
     }
 
     /* 3. move the characters after col one step to the right */
     memmove(line->text + col + 1, line->text + col, line->length - col + 1);
-
+                //dest                //source                //length
     /* 4. put the new character in the gap */
     line->text[col] = c;
     line->length++;

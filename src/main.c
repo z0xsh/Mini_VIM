@@ -1,5 +1,5 @@
 #include "editor.h"
-
+#include "vim_io.h"
 #include <stdio.h>
 
 int main(int argc, char *argv[])
@@ -16,5 +16,6 @@ int main(int argc, char *argv[])
 
     editor_run(&ed);
     editor_free(&ed);
+    clear_screen();
     return 0;
 }
