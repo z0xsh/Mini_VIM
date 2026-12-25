@@ -4,45 +4,45 @@
 
 Buffer *buffer_create(void)
 {
-    Buffer *buf = malloc(sizeof(Buffer));
-    if (buf == NULL) {
+    Buffer *buf = malloc(sizeof(Buffer)); //Allocates Buffer Struct on the heap
+    if (buf == NULL) { //If out of memory, bail out
         return NULL;
     }
 
-    buf->lines = malloc(sizeof(Line));
-    if (buf->lines == NULL) {
+    buf->lines = malloc(sizeof(Line)); //Allocates a 1-slot Line array
+    if (buf->lines == NULL) { //if failed, free buffer and bail out
         free(buf);
         return NULL;
     }
 
-    buf->lines[0].text = malloc(16);
-    if (buf->lines[0].text == NULL) {
+    buf->lines[0].text = malloc(16); //Allocating a char array for line 0
+    if (buf->lines[0].text == NULL) { //If allocation fails, free every thing
         free(buf->lines);
         free(buf);
         return NULL;
     }
 
-    buf->lines[0].text[0] = '\0';
+    buf->lines[0].text[0] = '\0'; //Initialize line 0 as a valid empty string
     buf->lines[0].length = 0;
     buf->lines[0].capacity = 16;
-    buf->modified = 0;
-    buf->line_count = 1;
+    buf->modified = 0; //modification flag
+    buf->line_count = 1;//To indicate that there's a line
     return buf;
 }
 
 void buffer_free(Buffer *buf)
 {
-    if (buf == NULL) {
+    if (buf == NULL) { //If buf is a null pointer, do nothing
         return;
     }
-    for (size_t i = 0; i < buf->line_count; i++) {
+    for (size_t i = 0; i < buf->line_count; i++) { //Frees every lines's heap
         free(buf->lines[i].text);
     }
-    free(buf->lines);
-    free(buf);
+    free(buf->lines); //Then free lines array in buf
+    free(buf);//Then free the buffer itself
 }
 
-int buffer_insert_char(Buffer *buf, size_t row, size_t col, char c)
+int buffer_insert_char(Buffer *buf, size_t row, size_t col, char c) //Insert at (row, col)
 {
     /* 1. check the position is valid */
     if (buf == NULL || row >= buf->line_count) {
@@ -70,24 +70,24 @@ int buffer_insert_char(Buffer *buf, size_t row, size_t col, char c)
     /* 4. put the new character in the gap */
     line->text[col] = c;
     line->length++;
-    buf->modified = 1;
+    buf->modified = 1; //Indicates that memory text has changed since it was last loaded
     return 1;
 }
 
 /* remove the character at (row, col) */
 int buffer_delete_char(Buffer *buf, size_t row, size_t col)
 {
-    if (buf == NULL || row >= buf->line_count) {
+    if (buf == NULL || row >= buf->line_count) { //Bounds checking
         return 0;
     }
-    Line *line = &buf->lines[row];
-    if (col >= line->length) {
+    Line *line = &buf->lines[row]; //line points to the address of the line corresponds to row in buf
+    if (col >= line->length) { //if pos is equal or greater than length, return 0
         return 0;
     }
     /* move everything after col one step left (including the '\0') */
     memmove(line->text + col, line->text + col + 1, line->length - col);
     line->length--;
-    buf->modified = 1;
+    buf->modified = 1; //Indicates that memory text has changed since it was last loaded
     return 1;
 }
 
@@ -105,7 +105,7 @@ int buffer_insert_line(Buffer *buf, size_t row, const char *text)
     if (copy == NULL) {
         return 0;
     }
-    memcpy(copy, text, len + 1);
+    memcpy(copy, text, len + 1); //copying the new line in a temporary variable
 
     /* 2. make the array of lines one slot bigger */
     Line *bigger = realloc(buf->lines, (buf->line_count + 1) * sizeof(Line));
@@ -113,16 +113,16 @@ int buffer_insert_line(Buffer *buf, size_t row, const char *text)
         free(copy);
         return 0;
     }
-    buf->lines = bigger;
+    buf->lines = bigger; //Adding the extra line
 
     /* 3. shift the lines after `row` down by one, then fill the gap */
     memmove(&buf->lines[row + 1], &buf->lines[row],
-            (buf->line_count - row) * sizeof(Line));
-    buf->lines[row].text = copy;
-    buf->lines[row].length = len;
-    buf->lines[row].capacity = cap;
+            (buf->line_count - row) * sizeof(Line)); //Shifts line structs from row to row + 1
+    buf->lines[row].text = copy; //Adding text to the new line
+    buf->lines[row].length = len; //Adding the text length
+    buf->lines[row].capacity = cap; //Text capacity
     buf->line_count++;
-    buf->modified = 1;
+    buf->modified = 1; 
     return 1;
 }
 
@@ -132,14 +132,14 @@ int buffer_delete_line(Buffer *buf, size_t row)
     if (buf == NULL || row >= buf->line_count) {
         return 0;
     }
-    if (buf->line_count == 1) {
+    if (buf->line_count == 1) { //Special case never leave 0 lines, clear line 0 in place
         buf->lines[0].text[0] = '\0';
         buf->lines[0].length = 0;
         buf->modified = 1;
         return 1;
     }
-    free(buf->lines[row].text);
-    memmove(&buf->lines[row], &buf->lines[row + 1],
+    free(buf->lines[row].text);//frees the deleted line's string
+    memmove(&buf->lines[row], &buf->lines[row + 1], //shifts the subsequent string by 1 slot
             (buf->line_count - row - 1) * sizeof(Line));
     buf->line_count--;
     buf->modified = 1;
@@ -156,9 +156,9 @@ int buffer_split_line(Buffer *buf, size_t row, size_t col)
         return 0;
     }
     if (!buffer_insert_line(buf, row + 1, buf->lines[row].text + col)) {
-        return 0;
+        return 0; //Copies every thing from col to text+col into a new line at row + 1
     }
-    buf->lines[row].text[col] = '\0';
+    buf->lines[row].text[col] = '\0';//Truncates line row at col and updates its length
     buf->lines[row].length = col;
     return 1;
 }
@@ -166,10 +166,10 @@ int buffer_split_line(Buffer *buf, size_t row, size_t col)
 /* Backspace at the start of a line: glue line `row` onto the one above it */
 int buffer_join_with_previous(Buffer *buf, size_t row)
 {
-    if (buf == NULL || row == 0 || row >= buf->line_count) {
+    if (buf == NULL || row == 0 || row >= buf->line_count) { //Can't join row 0 with anything above it
         return 0;
     }
-    Line *prev = &buf->lines[row - 1];
+    Line *prev = &buf->lines[row - 1]; 
     Line *cur  = &buf->lines[row];
 
     size_t needed = prev->length + cur->length + 1;
