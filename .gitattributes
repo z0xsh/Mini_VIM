@@ -1,2 +1,6 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Keep shell scripts and test fixtures strictly LF across Windows and Linux
+*.sh text eol=lf
+tests/cases/** text eol=lf

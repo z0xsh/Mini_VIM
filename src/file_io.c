@@ -71,7 +71,7 @@ FileStatus file_load(const char *path, Buffer **out)
     if (last == '\n') {
         buffer_delete_line(buf, buf->line_count - 1);
     }
-    
+
     buffer_set_modified(buf, 0);
     *out = buf;
     return FILE_OK;
@@ -110,7 +110,12 @@ FileStatus file_save(const Buffer *buf, const char *path)
         ok = 0;
     }
 
-    /* only now replace the real file */
+    /* only now replace the real file (Windows rename fails if target exists) */
+#ifdef _WIN32
+    if (ok) {
+        (void)remove(path);
+    }
+#endif
     if (ok && rename(tmp, path) != 0) {
         ok = 0;
     }

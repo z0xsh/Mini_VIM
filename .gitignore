@@ -1,7 +1,13 @@
 minivim
+minivim.exe
+minivim_asan
+minivim_asan.exe
 *.o
 *.d
 *.log
 .vscode/
 .idea/
 *.tmp
+tests/unit/test_buffer
+tests/unit/test_file_io
+tests/unit/*.exe
