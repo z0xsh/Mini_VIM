@@ -47,6 +47,12 @@ void display_render(const Editor *ed)
         return;
     }
 
+        /* first visible column: 0 until the cursor passes the right edge */
+    size_t scroll_col = 0;
+    if (ed->col >= ed->view_cols) {
+        scroll_col = (size_t)(ed->col - ed->view_cols + 1);
+    }
+
     RenderBuf rb = {NULL, 0, 0};
 
     /* Clear screen and move cursor to top-left */
@@ -57,10 +63,13 @@ void display_render(const Editor *ed)
         size_t file_row = (size_t)(ed->scroll_row + i);
         if (file_row < ed->buf->line_count) {
             size_t line_len = ed->buf->lines[file_row].length;
-            size_t show_len = (line_len > (size_t)ed->view_cols)
-                            ? (size_t)ed->view_cols
-                            : line_len;
-            rb_append(&rb, ed->buf->lines[file_row].text, show_len);
+            if (line_len > scroll_col) {
+                size_t avail    = line_len - scroll_col;
+                size_t show_len = (avail > (size_t)ed->view_cols)
+                                ? (size_t)ed->view_cols
+                                : avail;
+                rb_append(&rb, ed->buf->lines[file_row].text + scroll_col, show_len);
+            }
         } else {
             rb_append(&rb, "~", 1);
         }
@@ -127,7 +136,7 @@ void display_render(const Editor *ed)
             scr_row = ed->view_rows;
         }
 
-        int scr_col = ed->col;
+        int scr_col = ed->col - (int)scroll_col;
         if (scr_col < 0) {
             scr_col = 0;
         } else if (scr_col > ed->view_cols - 1) {
