@@ -8,6 +8,6 @@ minivim_asan.exe
 .vscode/
 .idea/
 *.tmp
-tests/unit/test_buffer
-tests/unit/test_file_io
-tests/unit/*.exe
+test_buffer
+test_file_io
+*.exe
