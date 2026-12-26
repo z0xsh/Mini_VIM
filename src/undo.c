@@ -70,6 +70,8 @@ void undo_init(UndoManager *mgr) {
     stack_init(&mgr->redo_stack);
     mgr->saved_undo_count = 0;
     mgr->has_save_marker = true;
+    mgr->save_lost = false;
+
 }
 
 void undo_free(UndoManager *mgr) {
@@ -93,8 +95,12 @@ bool undo_push_state(UndoManager *mgr, const char *text, size_t cursor_row, size
     if (mgr == NULL || text == NULL) {
         return false;
     }
+    bool lost = mgr->undo_stack.count < mgr->saved_undo_count;
     if (!stack_push(&mgr->undo_stack, text, cursor_row, cursor_col)) {
         return false;
+    }
+    if (lost) {
+        mgr->save_lost = true;
     }
     undo_clear_redo(mgr);
     return true;
@@ -160,11 +166,12 @@ void undo_mark_saved(UndoManager *mgr) {
     }
     mgr->saved_undo_count = mgr->undo_stack.count;
     mgr->has_save_marker = true;
+    mgr->save_lost = false;
 }
 
 bool undo_is_dirty_since_save(const UndoManager *mgr) {
     if (mgr == NULL || !mgr->has_save_marker) {
         return false;
     }
-    return mgr->undo_stack.count != mgr->saved_undo_count;
+    return mgr->save_lost || mgr->undo_stack.count != mgr->saved_undo_count;
 }

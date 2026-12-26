@@ -22,6 +22,7 @@ typedef struct {
     UndoStack redo_stack;
     size_t saved_undo_count; /* Snapshot count at last save (approximate) */
     bool has_save_marker;
+    bool save_lost;
 } UndoManager;
 
 void undo_init(UndoManager *mgr);
